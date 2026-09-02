@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AYAH'S BIRTHDAY!</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --gb1: #D6E9F5;  /* lightest */
+    --gb2: #7FB2D9;  /* light */
+    --gb3: #34628C;  /* dark */
+    --gb4: #16283D;  /* darkest / ink */
+    --shell: #2F5FA8;
+    --shell-dark: #1E3F73;
+    --shell-darker: #12233B;
+  }
+
+  *{ box-sizing:border-box; image-rendering:pixelated; image-rendering:crisp-edges; }
+
+  html,body{
+    margin:0; min-height:100%;
+    background: #0B0F1A;
+    font-family:'VT323', monospace;
+    display:flex; align-items:center; justify-content:center;
+    padding: 16px;
+  }
+
+  #device{
+    width:min(94vw, 480px);
+    background: linear-gradient(160deg, var(--shell), var(--shell-dark));
+    border-radius: 18px 18px 34px 18px;
+    padding: 18px 18px 22px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.55), inset 0 2px 0 rgba(255,255,255,0.15);
+  }
+
+  #brand{
+    display:flex; align-items:center; justify-content:space-between;
+    padding: 2px 8px 14px;
+  }
+  #brand .name{
+    font-family:'Press Start 2P', monospace; color: var(--shell-darker);
+    font-size: 0.62rem; letter-spacing: 1px;
+  }
+  #brand .dot{
+    width:9px; height:9px; border-radius:50%;
+    background:#E8546B; box-shadow: 0 0 6px 1px rgba(232,84,107,0.8);
+  }
+
+  #bezel{
+    background: var(--shell-darker);
+    border-radius: 8px;
+    padding: 14px 14px 18px;
+    box-shadow: inset 0 3px 10px rgba(0,0,0,0.6);
+  }
+
+  /* ---------- the "LCD screen" ---------- */
+  #scene{
+    position:relative;
+    width:100%;
+    aspect-ratio: 10 / 9.4;
+    background: var(--gb1);
+    overflow:hidden;
+    border-radius: 3px;
+  }
+
+  #scanlines{
+    position:absolute; inset:0; z-index:50; pointer-events:none;
+    background: repeating-linear-gradient(
+      to bottom, rgba(22,40,61,0.12) 0px, rgba(22,40,61,0.12) 1px,
+      transparent 1px, transparent 3px
+    );
+  }
+  #vignette{
+    position:absolute; inset:0; z-index:49; pointer-events:none;
+    box-shadow: inset 0 0 26px 10px rgba(22,40,61,0.35);
+  }
+
+  /* ---------- sky ---------- */
+  .sky{ position:absolute; inset:0; z-index:0; display:flex; flex-direction:column; }
+  .sky-top, .sky-bottom{ flex:1; transition: background-color 1.4s steps(6); }
+
+  .sun{
+    position:absolute; top:9%; right:12%;
+    width:11%; aspect-ratio:1; background: var(--gb1);
+    border: 3px solid var(--gb4); z-index:1;
+  }
+
+  /* ---------- top HUD ---------- */
+  #topbar{
+    position:absolute; top:0; left:0; right:0; z-index:20;
+    display:flex; justify-content:space-between; align-items:center;
+    padding: 3% 4%;
+    font-family:'Press Start 2P', monospace;
+  }
+  #topbar .label{ font-size: 0.42rem; color: var(--gb4); letter-spacing:0.5px; }
+  #topbar .counter{
+    font-size: 0.42rem; color: var(--gb1);
+    background: var(--gb4);
+    padding: 4px 6px;
+  }
+
+  #meter{
+    position:absolute; top:11%; left:4%; right:4%; z-index:20;
+    display:flex; gap:3px;
+  }
+  #meter .seg{
+    flex:1; height:8px; background: var(--gb2);
+    border: 2px solid var(--gb4);
+  }
+  #meter .seg.filled{ background: var(--gb4); }
+
+  /* ---------- ground / road ---------- */
+  #ground{
+    position:absolute; left:0; right:0; bottom:0; height:24%;
+    background: var(--gb3); z-index:2;
+    border-top: 3px solid var(--gb4);
+  }
+  #road{
+    position:absolute; left:0; right:0; bottom:6%; height:14%;
+    background: var(--gb4); z-index:3;
+  }
+  #road::after{
+    content:""; position:absolute; top:50%; left:0; right:0; height:4px;
+    transform: translateY(-50%);
+    background-image: repeating-linear-gradient(to right, var(--gb1) 0 10px, transparent 10px 20px);
+    opacity:0.7;
+  }
+
+  .marker{
+    position:absolute; bottom:6%; height:14%; width:0; z-index:4; transform: translateX(-50%);
+  }
+  .marker .post{
+    position:absolute; bottom:100%; left:50%; transform: translateX(-50%);
+    width:4px; height:16px; background: var(--gb2);
+  }
+  .marker .flag{
+    position:absolute; bottom:calc(100% + 14px); left:50%;
+    transform: translateX(-2px);
+    background: var(--gb1); color: var(--gb4);
+    border: 2px solid var(--gb4);
+    font-family:'Press Start 2P', monospace;
+    font-size: 0.36rem; padding: 3px 4px;
+    white-space:nowrap;
+  }
+  .marker.reached .post{ background: var(--gb4); }
+  .marker.reached .flag{ background: var(--gb4); color: var(--gb1); }
+
+  /* ---------- character (blocky sprite) ---------- */
+  #character{
+    position:absolute; bottom:20%; left:0%;
+    transform: translateX(-50%);
+    width:11%; aspect-ratio: 0.62;
+    z-index:10;
+    transition: left 1.5s steps(10);
+  }
+  #character .px{ position:absolute; background: var(--gb4); border-radius:0; }
+  #character .head{ top:0; left:22%; width:56%; height:34%; background:var(--gb2); border:2.5px solid var(--gb4); }
+  #character .eye{ top:13%; left:38%; width:10%; height:10%; background:var(--gb4); }
+  #character .body{ top:34%; left:14%; width:72%; height:34%; background:var(--gb3); border:2.5px solid var(--gb4); }
+  #character .arm-l{ top:36%; left:0%; width:16%; height:26%; background:var(--gb3); border:2.5px solid var(--gb4); }
+  #character .arm-r{ top:36%; left:84%; width:16%; height:26%; background:var(--gb3); border:2.5px solid var(--gb4); }
+  #character .leg-l{ top:66%; left:16%; width:26%; height:34%; background:var(--gb4); }
+  #character .leg-r{ top:66%; left:58%; width:26%; height:34%; background:var(--gb4); }
+
+  #character.frame2 .leg-l{ top:60%; left:10%; height:28%; }
+  #character.frame2 .leg-r{ top:72%; left:64%; height:28%; }
+  #character.frame2 .arm-l{ top:42%; }
+  #character.frame2 .arm-r{ top:30%; }
+
+  @media (prefers-reduced-motion: reduce){
+    #character{ transition-duration: 0.4s; }
+  }
+
+  /* ---------- controls ---------- */
+  #controls{ display:flex; justify-content:center; padding-top:16px; }
+  #walkBtn{
+    font-family:'Press Start 2P', monospace; font-size:0.55rem;
+    background: var(--gb1); color: var(--gb4);
+    border: 3px solid var(--gb4); border-radius: 999px;
+    padding: 12px 22px; cursor:pointer;
+    box-shadow: 0 4px 0 var(--shell-darker);
+  }
+  #walkBtn:active{ transform: translateY(3px); box-shadow:none; }
+  #walkBtn:disabled{ opacity:0.35; cursor:default; }
+
+  /* ---------- dialog / milestone card ---------- */
+  #cardWrap{
+    position:absolute; inset:0; z-index:30;
+    display:flex; align-items:flex-end; justify-content:center;
+    background: rgba(22,40,61,0); pointer-events:none;
+    transition: background 0.25s steps(4);
+  }
+  #cardWrap.show{ background: rgba(22,40,61,0.55); pointer-events:all; }
+
+  #card{
+    width:94%;
+    margin-bottom: 3%;
+    background: var(--gb1);
+    border: 3px solid var(--gb4);
+    box-shadow: 0 0 0 3px var(--gb1), 0 6px 0 var(--gb4);
+    padding: 4% 4.5%;
+    transform: translateY(120%);
+    transition: transform 0.35s steps(8);
+  }
+  #cardWrap.show #card{ transform: translateY(0); }
+
+  #card .meta{
+    font-family:'Press Start 2P', monospace; font-size:0.4rem;
+    color: var(--gb3); margin-bottom: 6px;
+  }
+  #card h2{
+    font-family:'Press Start 2P', monospace; font-size:0.62rem;
+    color: var(--gb4); margin: 0 0 10px; line-height:1.6;
+  }
+  #card .photo{
+    width:100%; height: 30vw; max-height:165px; margin-bottom:10px;
+    display:flex; align-items:center; justify-content:center;
+    font-size:1.8rem;
+    border: 2.5px solid var(--gb4);
+  }
+  #card p.caption{
+    font-family:'VT323', monospace; font-size:1.05rem; line-height:1.35;
+    color: var(--gb4); margin: 0 0 14px;
+  }
+  #card button{
+    font-family:'Press Start 2P', monospace; font-size:0.5rem;
+    background: var(--gb4); color: var(--gb1);
+    border:none; padding: 10px 18px; cursor:pointer;
+  }
+
+  /* ---------- intro / title screen ---------- */
+  #intro{
+    position:absolute; inset:0; z-index:60;
+    background: var(--gb1);
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    text-align:center; padding: 8%;
+    transition: transform 0.4s steps(8), opacity 0.4s steps(8);
+  }
+  #intro.hide{ transform: translateY(-100%); opacity:0; pointer-events:none; }
+
+  #intro .cart{
+    width:22%; aspect-ratio:0.82; margin-bottom:6%;
+    background: var(--gb3); border: 3px solid var(--gb4);
+    position:relative;
+  }
+  #intro .cart::after{
+    content:""; position:absolute; top:14%; left:16%; right:16%; height:22%;
+    background: var(--gb1); border: 2.5px solid var(--gb4);
+  }
+
+  #intro .field{
+    font-family:'Press Start 2P', monospace;
+    color: var(--gb4); font-size: 0.55rem; line-height:2.4;
+    margin: 0 0 2%;
+  }
+  #intro .field span.tag{ color: var(--gb3); }
+  #intro .heart{ color: var(--gb3); }
+
+  #intro .playBtn{
+    margin-top: 7%;
+    font-family:'Press Start 2P', monospace; font-size:0.6rem;
+    background: var(--gb4); color: var(--gb1);
+    border: 3px solid var(--gb4); border-radius: 999px;
+    padding: 12px 26px; cursor:pointer;
+    box-shadow: 0 4px 0 var(--gb3);
+    animation: blink 1.1s steps(2) infinite;
+  }
+  #intro .playBtn:active{ transform: translateY(3px); box-shadow:none; }
+
+  @keyframes blink{ 0%,49%{ opacity:1; } 50%,100%{ opacity:0.45; } }
+  @media (prefers-reduced-motion: reduce){
+    #intro .playBtn{ animation:none; }
+  }
+
+  /* ---------- confetti ---------- */
+  .confetti{
+    position:absolute; top:-6%; width:3.5%; aspect-ratio:1; z-index:40;
+    animation: fall linear forwards;
+  }
+  @keyframes fall{
+    to{ transform: translateY(120%) rotate(180deg); }
+  }
+</style>
+</head>
+<body>
+
+<div id="device">
+  <div id="brand">
+    <span class="name">GAMEBOY</span>
+    <span class="dot"></span>
+  </div>
+  <div id="bezel">
+    <div id="scene">
+      <div class="sky"><div class="sky-top"></div><div class="sky-bottom"></div></div>
+      <div class="sun"></div>
+
+      <div id="topbar">
+        <div class="label">AYAH'S JOURNEY</div>
+        <div class="counter" id="counter">1988</div>
+      </div>
+      <div id="meter"></div>
+
+      <div id="ground"></div>
+      <div id="road"></div>
+      <div id="markers"></div>
+
+      <div id="character">
+        <div class="px head"></div>
+        <div class="px eye"></div>
+        <div class="px arm-l"></div>
+        <div class="px arm-r"></div>
+        <div class="px body"></div>
+        <div class="px leg-l"></div>
+        <div class="px leg-r"></div>
+      </div>
+
+      <div id="cardWrap">
+        <div id="card">
+          <div class="meta" id="cardMeta">AGE 17 · 1988</div>
+          <h2 id="cardTitle">Milestone title</h2>
+          <div class="photo" id="cardPhoto">🟦</div>
+          <p class="caption" id="cardCaption">Caption goes here.</p>
+          <button id="cardBtn">▶ A — CONTINUE</button>
+        </div>
+      </div>
+
+      <div id="scanlines"></div>
+      <div id="vignette"></div>
+
+      <div id="intro">
+        <div class="cart"></div>
+        <div class="field"><span class="tag">TO:</span> AYAH</div>
+        <div class="field"><span class="tag">FROM:</span> YOUR LOVELY<br>FAMILY <span class="heart">&lt;3</span></div>
+        <div class="field"><span class="tag">DATE:</span> 03/09/2026</div>
+        <button class="playBtn" id="playBtn">▶ PLAY</button>
+      </div>
+    </div>
+  </div>
+  <div id="controls"><button id="walkBtn">▶ A — WALK</button></div>
+</div>
+
+<audio id="gameMusic" src="game-music.mp3" preload="auto" loop></audio>
+<audio id="birthdaySong" src="birthday-song.mp3" preload="auto"></audio>
+
+<script>
+/* =========================================================
+   EDIT ME: swap in your dad's real years, stories and photos.
+   - "photo": leave blank ("") to show the emoji placeholder,
+     or set it to an image path/URL, e.g. "photos/1999-wedding.jpg"
+   - "sky": [topColour, bottomColour] — use the 4 palette blues
+     (#D6E9F5, #7FB2D9, #34628C, #16283D) to stay on-theme
+   ========================================================= */
+const dadName = "Ayah";
+const milestones = [
+  { year:1971, age:0, title:"Born", caption:"Lahirnya seorang Ayah", emoji:"🎒", photo:"", sky:["#D6E9F5","#7FB2D9"] },
+  { year:1988, age:17, title:"MCKK", caption:"MCKK ooo", emoji:"🎒", photo:"photos/MCKK.jpg", sky:["#D6E9F5","#7FB2D9"] },
+  { year:1998, age:27, title:"Kahwin", caption:"Kawin dengan Umi yang cantiks", emoji:"💍", photo:"photos/kawin.jpg", sky:["#7FB2D9","#34628C"] },
+  { year:2008, age:37, title:"Watching us grow up", caption:"4 boys: Ajim, Aiman, Iky, Ipan", emoji:"🎓", photo:"photos/4 boys.jpg", sky:["#5E93B6","#233A55"] },
+  { year:2018, age:47, title:"Watching us grow up", caption:"3 gegirls: Sofea, Sarah, Zahra", emoji:"🎓", photo:"photos/3 gegirls.jpg", sky:["#5E93B6","#233A55"] },
+  { year:2026, age:55, title:"Happy Birthday, " + dadName + "!", caption:"55 years young, thank you for everything. Kami doakan Ayah sihat bahagia dan berjaya selalu! We love you.", emoji:"🎂", photo:"photos/finale.jpg", sky:["#D6E9F5","#34628C"], finale:true }
+];
+
+const scene = document.getElementById('scene');
+const character = document.getElementById('character');
+const markersEl = document.getElementById('markers');
+const meterEl = document.getElementById('meter');
+const walkBtn = document.getElementById('walkBtn');
+const counter = document.getElementById('counter');
+const skyTop = document.querySelector('.sky-top');
+const skyBottom = document.querySelector('.sky-bottom');
+const cardWrap = document.getElementById('cardWrap');
+const cardMeta = document.getElementById('cardMeta');
+const cardTitle = document.getElementById('cardTitle');
+const cardCaption = document.getElementById('cardCaption');
+const cardPhoto = document.getElementById('cardPhoto');
+const cardBtn = document.getElementById('cardBtn');
+const gameMusic = document.getElementById('gameMusic');
+const birthdaySong = document.getElementById('birthdaySong');
+
+let current = 0;
+let stepTimer = null;
+
+document.getElementById('playBtn').addEventListener('click', () => {
+  document.getElementById('intro').classList.add('hide');
+  gameMusic.play().catch(() => {});
+});
+
+milestones.forEach((m, i) => {
+  const pct = (i / (milestones.length - 1)) * 100;
+  const marker = document.createElement('div');
+  marker.className = 'marker';
+  marker.style.left = pct + '%';
+  marker.innerHTML = `<div class="post"></div><div class="flag">${m.year}</div>`;
+  markersEl.appendChild(marker);
+
+  if (i > 0){
+    const seg = document.createElement('div');
+    seg.className = 'seg';
+    meterEl.appendChild(seg);
+  }
+});
+
+function placeCharacter(index, animate){
+  const pct = (index / (milestones.length - 1)) * 100;
+  character.style.transition = animate ? '' : 'none';
+  character.style.left = pct + '%';
+  if (!animate){ character.offsetHeight; character.style.transition = ''; }
+  document.querySelectorAll('.marker').forEach((el, i) => el.classList.toggle('reached', i <= index));
+  document.querySelectorAll('#meter .seg').forEach((el, i) => el.classList.toggle('filled', i < index));
+}
+
+function setSky(m){
+  skyTop.style.backgroundColor = m.sky[0];
+  skyBottom.style.backgroundColor = m.sky[1];
+}
+
+function showCard(m){
+  cardMeta.textContent = `AGE ${m.age} · ${m.year}`;
+  cardTitle.textContent = m.title;
+  cardCaption.textContent = m.caption;
+  if (m.photo){
+    cardPhoto.style.backgroundImage = `url("${m.photo}")`;
+    cardPhoto.style.backgroundSize = 'cover';
+    cardPhoto.style.backgroundPosition = 'center';
+    cardPhoto.style.filter = 'grayscale(1) sepia(1) hue-rotate(175deg) saturate(3) contrast(1.1)';
+    cardPhoto.textContent = '';
+  } else {
+    cardPhoto.style.backgroundImage = 'none';
+    cardPhoto.style.filter = 'none';
+    cardPhoto.style.backgroundColor = 'var(--gb2)';
+    cardPhoto.textContent = m.emoji;
+  }
+  cardBtn.textContent = m.finale ? '▶ A — REPLAY' : '▶ A — CONTINUE';
+  cardWrap.classList.add('show');
+  if (m.finale){
+    launchConfetti();
+    gameMusic.pause();
+    birthdaySong.currentTime = 0;
+    birthdaySong.play().catch(() => {});
+  }
+}
+
+function hideCard(){ cardWrap.classList.remove('show'); }
+
+function launchConfetti(){
+  const colors = ['#D6E9F5','#7FB2D9','#34628C','#16283D'];
+  for (let i=0; i<50; i++){
+    const piece = document.createElement('div');
+    piece.className = 'confetti';
+    piece.style.left = Math.random()*96 + '%';
+    piece.style.background = colors[i % colors.length];
+    piece.style.animationDuration = (2 + Math.random()*1.8) + 's';
+    piece.style.animationDelay = (Math.random()*0.6) + 's';
+    scene.appendChild(piece);
+    setTimeout(() => piece.remove(), 4500);
+  }
+}
+
+function startStepping(){
+  character.classList.add('walking');
+  stepTimer = setInterval(() => character.classList.toggle('frame2'), 160);
+}
+function stopStepping(){
+  clearInterval(stepTimer);
+  character.classList.remove('walking','frame2');
+}
+
+walkBtn.addEventListener('click', () => {
+  if (current >= milestones.length - 1) return;
+  walkBtn.disabled = true;
+  startStepping();
+  const next = current + 1;
+  const m = milestones[next];
+  setSky(m);
+  placeCharacter(next, true);
+
+  setTimeout(() => {
+    stopStepping();
+    current = next;
+    counter.textContent = `${m.year}`;
+    showCard(m);
+  }, 1500);
+});
+
+cardBtn.addEventListener('click', () => {
+  const m = milestones[current];
+  hideCard();
+  if (m.finale){
+    birthdaySong.pause();
+    birthdaySong.currentTime = 0;
+    gameMusic.currentTime = 0;
+    gameMusic.play().catch(() => {});
+    current = 0;
+    placeCharacter(0, false);
+    setSky(milestones[0]);
+    counter.textContent = `${milestones[0].year}`;
+    walkBtn.textContent = '▶ A — WALK';
+    walkBtn.disabled = false;
+    return;
+  }
+  walkBtn.disabled = false;
+  if (current === milestones.length - 2){ walkBtn.textContent = '▶ A — FINISH'; }
+});
+
+document.addEventListener('keydown', (e) => {
+  if ((e.key === 'ArrowRight' || e.key === ' ') && !walkBtn.disabled && !cardWrap.classList.contains('show')){
+    e.preventDefault(); walkBtn.click();
+  }
+  if (e.key === 'Enter' && cardWrap.classList.contains('show')){ cardBtn.click(); }
+});
+
+placeCharacter(0, false);
+setSky(milestones[0]);
+counter.textContent = `${milestones[0].year}`;
+</script>
+</body>
+</html>
